@@ -118,57 +118,38 @@ class SegmentDisplay(tk.Canvas):
         self, x: float, y: float, dw: float, dh: float, digit: str
     ) -> None:
         segs = DIGIT_SEGMENTS.get(digit, DIGIT_SEGMENTS["8"])
-        sw = max(dw * 0.14, 3)  # épaisseur segment
+        sw = max(dw * 0.14, 3)  # segment thickness
         chamfer = sw * 0.45
-        gap = sw * 0.35
+        seg_gap = sw * 0.28  # uniform gap between all segments
 
-        ix = x + gap
-        iy = y + gap
-        iw = dw - 2 * gap
-        ih = dh - 2 * gap
-        mid_y = iy + ih / 2
+        ix = x + seg_gap
+        iy = y + seg_gap
+        iw = dw - 2 * seg_gap
+        ih = dh - 2 * seg_gap
 
+        # Grid layout: a | f,b | g | e,c | d — flush corners at horizontals
+        y_a = iy
+        y_f = iy + sw + seg_gap
+        y_g = y_f + (ih - 3 * sw - 4 * seg_gap) / 2 + seg_gap
+        y_e = y_g + sw + seg_gap
+        y_d = iy + ih - sw
+
+        vh_top = y_g - seg_gap - y_f
+        vh_bot = y_d - y_e  # flush with bottom bar — no corner gap
+
+        horiz_x = ix + sw / 2
         horiz_len = iw - sw
-        vert_len = (ih - sw * 2 - gap * 2) / 2
+        left_x = ix
+        right_x = ix + iw - sw
 
         segments_geom: list[tuple[bool, list[tuple[float, float]]]] = [
-            # a — haut
-            (
-                segs[0],
-                self._hex_horiz(ix + sw / 2, iy, horiz_len, sw, chamfer),
-            ),
-            # b — haut droite
-            (
-                segs[1],
-                self._hex_vert(ix + iw - sw, iy + sw / 2 + gap / 2, vert_len, sw, chamfer),
-            ),
-            # c — bas droite
-            (
-                segs[2],
-                self._hex_vert(
-                    ix + iw - sw, mid_y + gap / 2, vert_len, sw, chamfer
-                ),
-            ),
-            # d — bas
-            (
-                segs[3],
-                self._hex_horiz(ix + sw / 2, iy + ih - sw, horiz_len, sw, chamfer),
-            ),
-            # e — bas gauche
-            (
-                segs[4],
-                self._hex_vert(ix, mid_y + gap / 2, vert_len, sw, chamfer),
-            ),
-            # f — haut gauche
-            (
-                segs[5],
-                self._hex_vert(ix, iy + sw / 2 + gap / 2, vert_len, sw, chamfer),
-            ),
-            # g — milieu
-            (
-                segs[6],
-                self._hex_horiz(ix + sw / 2, mid_y - sw / 2, horiz_len, sw, chamfer),
-            ),
+            (segs[0], self._hex_horiz(horiz_x, y_a, horiz_len, sw, chamfer, flat_bottom=True)),   # a
+            (segs[1], self._hex_vert(right_x, y_f, vh_top, sw, chamfer)),                          # b
+            (segs[2], self._hex_vert(right_x, y_e, vh_bot, sw, chamfer, flat_bottom=True)),   # c
+            (segs[3], self._hex_horiz(horiz_x, y_d, horiz_len, sw, chamfer, flat_top=True)),  # d
+            (segs[4], self._hex_vert(left_x, y_e, vh_bot, sw, chamfer, flat_bottom=True)),    # e
+            (segs[5], self._hex_vert(left_x, y_f, vh_top, sw, chamfer)),                          # f
+            (segs[6], self._hex_horiz(horiz_x, y_g, horiz_len, sw, chamfer)),                     # g
         ]
 
         for active, points in segments_geom:
@@ -208,10 +189,39 @@ class SegmentDisplay(tk.Canvas):
 
     @staticmethod
     def _hex_horiz(
-        x: float, y: float, length: float, thickness: float, chamfer: float
+        x: float,
+        y: float,
+        length: float,
+        thickness: float,
+        chamfer: float,
+        flat_top: bool = False,
+        flat_bottom: bool = False,
     ) -> list[tuple[float, float]]:
         t = thickness
         c = min(chamfer, length / 4, t / 2)
+
+        if flat_top:
+            # Square top edge — clean join with vertical segments above
+            return [
+                (x, y),
+                (x + length, y),
+                (x + length, y + t - c),
+                (x + length - c, y + t),
+                (x + c, y + t),
+                (x, y + t - c),
+            ]
+
+        if flat_bottom:
+            # Square bottom edge — clean join with vertical segments below
+            return [
+                (x + c, y),
+                (x + length - c, y),
+                (x + length, y + c),
+                (x + length, y + t),
+                (x, y + t),
+                (x, y + c),
+            ]
+
         return [
             (x + c, y),
             (x + length - c, y),
@@ -225,10 +235,37 @@ class SegmentDisplay(tk.Canvas):
 
     @staticmethod
     def _hex_vert(
-        x: float, y: float, length: float, thickness: float, chamfer: float
+        x: float,
+        y: float,
+        length: float,
+        thickness: float,
+        chamfer: float,
+        flat_bottom: bool = False,
+        flat_top: bool = False,
     ) -> list[tuple[float, float]]:
         t = thickness
         c = min(chamfer, length / 4, t / 2)
+
+        if flat_bottom:
+            return [
+                (x + c, y),
+                (x + t - c, y),
+                (x + t, y + c),
+                (x + t, y + length),
+                (x, y + length),
+                (x, y + c),
+            ]
+
+        if flat_top:
+            return [
+                (x, y),
+                (x + t, y),
+                (x + t, y + length - c),
+                (x + t - c, y + length),
+                (x + c, y + length),
+                (x, y + length - c),
+            ]
+
         return [
             (x + c, y),
             (x + t - c, y),
