@@ -1,0 +1,12 @@
+{
+  "name": "open-timecode-clock-web",
+  "version": "1.0.0",
+  "description": "JavaScript port of OpenTimecodeClock — SMPTE timecode reader (Web MIDI + LTC)",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve . -p 5173",
+    "dev": "npx --yes serve . -p 5173"
+  },
+  "keywords": ["smpte", "timecode", "mtc", "ltc", "midi"],
+  "license": "MIT"
+}

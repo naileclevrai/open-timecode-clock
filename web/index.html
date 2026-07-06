@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenTimecodeClock</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <header class="titlebar">
+    <span class="titlebar-icon">⏱</span>
+    <span class="titlebar-name">OpenTimecodeClock</span>
+  </header>
+
+  <nav class="menubar" role="menubar">
+    <div class="menu" data-menu="file">
+      <button class="menu-trigger" type="button">File</button>
+      <ul class="menu-dropdown">
+        <li><button type="button" data-action="copy">Copy Timecode <kbd>Ctrl+C</kbd></button></li>
+        <li class="sep"></li>
+        <li><button type="button" data-action="quit">Quit</button></li>
+      </ul>
+    </div>
+    <div class="menu" data-menu="edit">
+      <button class="menu-trigger" type="button">Edit</button>
+      <ul class="menu-dropdown">
+        <li><button type="button" data-action="reset-display">Reset Display</button></li>
+      </ul>
+    </div>
+    <div class="menu" data-menu="input">
+      <button class="menu-trigger" type="button">Input</button>
+      <ul class="menu-dropdown">
+        <li><label><input type="radio" name="source" value="midi" checked /> MIDI (MTC)</label></li>
+        <li><label><input type="radio" name="source" value="ltc" /> Audio (LTC)</label></li>
+        <li class="sep"></li>
+        <li><button type="button" data-action="pick-midi">MIDI Port…</button></li>
+        <li><button type="button" data-action="pick-audio">Audio Device…</button></li>
+        <li class="sep"></li>
+        <li><button type="button" data-action="restart">Restart Capture</button></li>
+      </ul>
+    </div>
+    <div class="menu" data-menu="view">
+      <button class="menu-trigger" type="button">View</button>
+      <ul class="menu-dropdown">
+        <li><label><input type="checkbox" id="always-on-top" /> Always on Top</label></li>
+        <li><button type="button" data-action="fullscreen">Fullscreen <kbd>F11</kbd></button></li>
+      </ul>
+    </div>
+    <div class="menu" data-menu="settings">
+      <button class="menu-trigger" type="button">Settings</button>
+      <ul class="menu-dropdown">
+        <li><button type="button" data-action="color-digit">Digit Color…</button></li>
+        <li><button type="button" data-action="color-bg">Background Color…</button></li>
+        <li><button type="button" data-action="color-border">Border Color…</button></li>
+        <li><button type="button" data-action="color-sep">Separator Color…</button></li>
+        <li class="sep"></li>
+        <li><button type="button" data-action="reset-colors">Reset Colors</button></li>
+        <li class="sep"></li>
+        <li><button type="button" data-action="save-config">Save Configuration</button></li>
+      </ul>
+    </div>
+    <div class="menu" data-menu="help">
+      <button class="menu-trigger" type="button">Help</button>
+      <ul class="menu-dropdown">
+        <li><button type="button" data-action="about">About</button></li>
+      </ul>
+    </div>
+  </nav>
+
+  <main class="display-wrap">
+    <canvas id="display" aria-label="SMPTE timecode display"></canvas>
+  </main>
+
+  <footer class="statusbar">
+    <span id="status-left">Ready</span>
+    <span id="status-right"></span>
+  </footer>
+
+  <dialog id="picker-dialog">
+    <form method="dialog">
+      <h2 id="picker-title">Select</h2>
+      <select id="picker-select"></select>
+      <div class="dialog-actions">
+        <button value="cancel" type="submit">Cancel</button>
+        <button value="ok" type="submit" id="picker-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <input type="color" id="color-input" hidden />
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

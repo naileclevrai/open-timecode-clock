@@ -19,6 +19,11 @@ DIGIT_SEGMENTS: dict[str, tuple[bool, ...]] = {
 }
 
 
+STOPPED_MESSAGE = "TIMECODE IS NOT RUNNING"
+STOPPED_COLOR = "#FF2222"
+BLINK_INTERVAL_MS = 550
+
+
 class SegmentDisplay(tk.Canvas):
     """Canvas affichant un timecode HH:MM:SS.FF en segments LED."""
 
@@ -46,6 +51,10 @@ class SegmentDisplay(tk.Canvas):
         self._separator_color = separator_color or digit_color
         self._text = "00:00:00.00"
         self._items: list[int] = []
+        self._warning_item: int | None = None
+        self._warning_active = False
+        self._blink_visible = True
+        self._blink_after_id: str | None = None
         self.bind("<Configure>", self._on_resize)
 
     def set_colors(
@@ -78,8 +87,69 @@ class SegmentDisplay(tk.Canvas):
         self._text = text
         self._redraw()
 
+    def set_stopped_warning(self, active: bool) -> None:
+        if active == self._warning_active:
+            return
+        self._warning_active = active
+        if active:
+            self._blink_visible = True
+            self._ensure_warning_text()
+            self._update_warning_visibility()
+            self._schedule_blink()
+        else:
+            self._stop_blink()
+
+    def _ensure_warning_text(self) -> None:
+        w = max(self.winfo_width(), 100)
+        h = max(self.winfo_height(), 40)
+        font_size = max(int(h * 0.075), 8)
+        x, y = w / 2, h - max(h * 0.1, 10)
+
+        if self._warning_item is None:
+            self._warning_item = self.create_text(
+                x,
+                y,
+                text=STOPPED_MESSAGE,
+                fill=STOPPED_COLOR,
+                font=("Segoe UI", font_size, "bold"),
+                anchor="center",
+            )
+        else:
+            self.coords(self._warning_item, x, y)
+            self.itemconfigure(
+                self._warning_item,
+                font=("Segoe UI", font_size, "bold"),
+            )
+        self.tag_raise(self._warning_item)
+
+    def _update_warning_visibility(self) -> None:
+        if self._warning_item is None:
+            return
+        self.itemconfigure(
+            self._warning_item,
+            state="normal" if self._blink_visible else "hidden",
+        )
+
+    def _schedule_blink(self) -> None:
+        if not self._warning_active:
+            return
+        self._blink_visible = not self._blink_visible
+        self._update_warning_visibility()
+        self._blink_after_id = self.after(BLINK_INTERVAL_MS, self._schedule_blink)
+
+    def _stop_blink(self) -> None:
+        if self._blink_after_id is not None:
+            self.after_cancel(self._blink_after_id)
+            self._blink_after_id = None
+        if self._warning_item is not None:
+            self.delete(self._warning_item)
+            self._warning_item = None
+
     def _on_resize(self, _event: tk.Event | None = None) -> None:
         self._redraw()
+        if self._warning_active:
+            self._ensure_warning_text()
+            self._update_warning_visibility()
 
     def _redraw(self) -> None:
         for item in self._items:

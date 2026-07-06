@@ -179,9 +179,25 @@ Supported frame rates: **24 · 25 · 29.97 drop · 30 fps** (auto-detected from 
 
 ---
 
+## 🌿 Branches
+
+| Branch | Stack | Folder |
+|--------|-------|--------|
+| `main` | Python + tkinter | [`opentimecode/`](opentimecode/) |
+| `js-port` | JavaScript + Web APIs | [`web/`](web/) |
+
+---
+
 ## 🤝 Contributing
 
 Pull requests are welcome! Feel free to open an [issue](https://github.com/naileclevrai/open-timecode-clock/issues) for bugs or feature ideas.
+
+## Branches
+
+| Branch | Stack | Description |
+|--------|-------|-------------|
+| `main` | Python + tkinter | Desktop app — [opentimecode/](opentimecode/) |
+| `js-port` | JavaScript + Web APIs | Browser port — [web/](web/) |
 
 ---
 

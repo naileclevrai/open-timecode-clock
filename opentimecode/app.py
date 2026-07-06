@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -14,6 +15,8 @@ from .timecode import Timecode
 
 class OpenTimecodeApp:
     APP_TITLE = "OpenTimecodeClock"
+    TIMECODE_STALE_SECONDS = 1.5
+    TIMECODE_CHECK_MS = 400
 
     def __init__(self) -> None:
         self.config = AppConfig.load()
@@ -28,6 +31,7 @@ class OpenTimecodeApp:
             self.root.attributes("-topmost", True)
 
         self._current_tc = Timecode()
+        self._last_tc_mono: float | None = None
         self._status_text = tk.StringVar(value="Ready")
         self._fps_text = tk.StringVar(value="")
 
@@ -45,6 +49,7 @@ class OpenTimecodeApp:
         self._build_ui()
         self.root.protocol("WM_DELETE_WINDOW", self._quit)
         self.root.after(300, self._auto_start)
+        self.root.after(self.TIMECODE_CHECK_MS, self._check_timecode_running)
 
     def _build_menu(self) -> None:
         menubar = tk.Menu(self.root)
@@ -127,6 +132,7 @@ class OpenTimecodeApp:
         )
         self.display.pack(fill=tk.BOTH, expand=True)
         self.display.set_text(self._current_tc.format_display())
+        self.display.set_stopped_warning(True)
 
         status_bar = tk.Frame(self.root, bg="#1a1a1a", height=22)
         status_bar.pack(fill=tk.X, side=tk.BOTTOM)
@@ -154,13 +160,23 @@ class OpenTimecodeApp:
 
     def _on_timecode(self, tc: Timecode) -> None:
         self._current_tc = tc
+        self._last_tc_mono = time.monotonic()
         text = tc.format_display()
         fps = tc.frame_rate.value
         self.root.after(0, lambda: self._update_display(text, fps))
 
     def _update_display(self, text: str, fps: float) -> None:
         self.display.set_text(text)
+        self.display.set_stopped_warning(False)
         self._fps_text.set(f"{fps:g} fps")
+
+    def _check_timecode_running(self) -> None:
+        running = (
+            self._last_tc_mono is not None
+            and (time.monotonic() - self._last_tc_mono) < self.TIMECODE_STALE_SECONDS
+        )
+        self.display.set_stopped_warning(not running)
+        self.root.after(self.TIMECODE_CHECK_MS, self._check_timecode_running)
 
     def _set_status(self, msg: str) -> None:
         self.root.after(0, lambda: self._status_text.set(msg))
@@ -174,6 +190,8 @@ class OpenTimecodeApp:
 
     def _restart_capture(self) -> None:
         self._stop_all()
+        self._last_tc_mono = None
+        self.display.set_stopped_warning(True)
         source = self._source_var.get()
         self.config.source = source
         if source == "midi":
@@ -301,7 +319,9 @@ class OpenTimecodeApp:
 
     def _reset_display(self) -> None:
         self._current_tc = Timecode()
+        self._last_tc_mono = None
         self.display.set_text(self._current_tc.format_display())
+        self.display.set_stopped_warning(True)
         self._fps_text.set("")
 
     def _toggle_topmost(self) -> None:
